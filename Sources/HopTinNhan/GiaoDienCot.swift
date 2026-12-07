@@ -148,7 +148,8 @@ final class OTaiKhoan: NSView {
 
     override func viewDidChangeEffectiveAppearance() { veLai() }
 
-    func hien(_ tk: TaiKhoan, chuaDoc: Int, dangChay: Bool) {
+    /// `nhan`: chữ huy hiệu lấy sẵn từ nơi khác (huy hiệu Dock của Zalo PC); có thì dùng thay cho số.
+    func hien(_ tk: TaiKhoan, chuaDoc: Int, nhan: String? = nil, dangChay: Bool) {
         o.layer?.backgroundColor = tk.dichVu.mau.cgColor
         hinh.image = NSImage(systemSymbolName: tk.dichVu.bieuTuong, accessibilityDescription: tk.dichVu.ten)
         ten.stringValue = tk.ten
@@ -160,8 +161,9 @@ final class OTaiKhoan: NSView {
             phu.stringValue = "Bản web"
         }
         cham.isHidden = !(tk.dichVu == .zaloPC && dangChay)
-        huyHieu.so = chuaDoc
-        setAccessibilityLabel("\(tk.ten), \(phu.stringValue)" + (chuaDoc > 0 ? ", \(chuaDoc) tin chưa đọc" : ""))
+        let chu = nhan ?? (chuaDoc > 99 ? "99+" : chuaDoc > 0 ? "\(chuaDoc)" : nil)
+        huyHieu.chu = chu
+        setAccessibilityLabel("\(tk.ten), \(phu.stringValue)" + (chu.map { ", \($0) tin chưa đọc" } ?? ""))
     }
 }
 
@@ -169,10 +171,11 @@ final class OTaiKhoan: NSView {
 final class NhanHuyHieu: NSView {
     private let nhan = NSTextField(labelWithString: "")
 
-    var so: Int = 0 {
+    /// Chữ trên huy hiệu; `nil` hoặc rỗng thì ẩn huy hiệu.
+    var chu: String? {
         didSet {
-            nhan.stringValue = so > 99 ? "99+" : "\(so)"
-            isHidden = so <= 0
+            nhan.stringValue = chu ?? ""
+            isHidden = (chu ?? "").isEmpty
             invalidateIntrinsicContentSize()
         }
     }

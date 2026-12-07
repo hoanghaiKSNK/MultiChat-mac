@@ -35,7 +35,9 @@ final class UngDung: NSObject, NSApplicationDelegate {
         NSApp.activate()
         // Chẩn đoán: ghi mọi cú nhấn chuột trái tới được app, để so với số lần đổi mục.
         NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { e in
-            ghiNhatKy("chuột xuống x=\(Int(e.locationInWindow.x)) y=\(Int(e.locationInWindow.y)) appActive=\(NSApp.isActive)")
+            // Không đổi sang Int: sự kiện không gắn cửa sổ có tọa độ vô hạn, Int(...) làm sập app.
+            let p = e.locationInWindow
+            ghiNhatKy(String(format: "chuột xuống x=%.0f y=%.0f appActive=%d", p.x, p.y, NSApp.isActive ? 1 : 0))
             return e
         }
     }

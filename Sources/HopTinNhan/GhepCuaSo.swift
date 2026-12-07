@@ -86,6 +86,37 @@ enum GhepCuaSo {
         return ok
     }
 
+    private static var mucDock: AXUIElement?
+
+    /// Chữ trên huy hiệu đỏ ở biểu tượng Dock của app tại `url` (ví dụ "3", "5+"); `nil` nếu không có.
+    /// Đây là số tin chưa đọc mà chính Zalo công bố, nên không phải đọc nội dung cửa sổ Zalo.
+    /// Chỉ bản Zalo có biểu tượng Dock mới có huy hiệu; bản mở thêm bằng nhà giả thì không.
+    static func huyHieuDock(cuaApp url: URL) -> String? {
+        guard coQuyen(hoi: false) else { return nil }
+        func dungMuc(_ e: AXUIElement) -> Bool {
+            var v: CFTypeRef?
+            AXUIElementCopyAttributeValue(e, kAXURLAttribute as CFString, &v)
+            return (v as? URL)?.standardizedFileURL.path == url.standardizedFileURL.path
+        }
+        if let m = mucDock, dungMuc(m) { return thuocTinhChuoi(m, "AXStatusLabel") }
+        mucDock = nil
+        guard let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first else { return nil }
+        let goc = AXUIElementCreateApplication(dock.processIdentifier)
+        AXUIElementSetMessagingTimeout(goc, 1.0)
+        func con(_ e: AXUIElement) -> [AXUIElement] {
+            var v: CFTypeRef?
+            AXUIElementCopyAttributeValue(e, kAXChildrenAttribute as CFString, &v)
+            return v as? [AXUIElement] ?? []
+        }
+        for danhSach in con(goc) {
+            if let m = con(danhSach).first(where: dungMuc) {
+                mucDock = m
+                return thuocTinhChuoi(m, "AXStatusLabel")
+            }
+        }
+        return nil
+    }
+
     private static func thuocTinhChuoi(_ e: AXUIElement, _ ten: String) -> String? {
         var v: CFTypeRef?
         AXUIElementCopyAttributeValue(e, ten as CFString, &v)

@@ -30,6 +30,8 @@ final class CuaSoChinh: NSObject, NSWindowDelegate {
     private var boNhoCuaSo: (pid: pid_t, cs: AXUIElement)?
     /// pid của từng bản Zalo PC ở lần xem gần nhất, để nhận ra bản nào vừa mở hay tự khởi động lại.
     private var pidZalo: [UUID: pid_t] = [:]
+    /// Chữ huy hiệu Dock của Zalo chính (số tin chưa đọc do Zalo tự công bố).
+    private var nhanZalo: [UUID: String] = [:]
 
     override init() {
         cuaSo = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 820),
@@ -216,7 +218,8 @@ final class CuaSoChinh: NSObject, NSWindowDelegate {
     /// Cập nhật nội dung từng dòng tại chỗ (số chưa đọc, chấm đang chạy, dòng được chọn).
     private func capNhatCot() {
         for tk in so.danhSach {
-            dong[tk.id]?.hien(tk, chuaDoc: khung[tk.id]?.chuaDoc ?? 0, dangChay: zaloDangChay.contains(tk.id))
+            dong[tk.id]?.hien(tk, chuaDoc: khung[tk.id]?.chuaDoc ?? 0, nhan: nhanZalo[tk.id],
+                              dangChay: zaloDangChay.contains(tk.id))
             dong[tk.id]?.duocChon = (tk.id == dangChon)
         }
     }
@@ -393,7 +396,14 @@ final class CuaSoChinh: NSObject, NSWindowDelegate {
             if let tk = self.taiKhoanDangChon, tk.dichVu == .zaloPC, self.cheDoCot, !moi.contains(tk.id) {
                 self.raCheDoCot()  // Zalo của mục đang chọn đã thoát: hiện lại màn chờ.
             }
-            if moi != self.zaloDangChay {
+            var nhanMoi: [UUID: String] = [:]
+            if let zalo = ZaloGoc.ungDung {
+                for tk in self.so.danhSach where tk.laZaloChinh == true && moi.contains(tk.id) {
+                    if let s = GhepCuaSo.huyHieuDock(cuaApp: zalo), !s.isEmpty { nhanMoi[tk.id] = s }
+                }
+            }
+            if moi != self.zaloDangChay || nhanMoi != self.nhanZalo {
+                self.nhanZalo = nhanMoi
                 self.zaloDangChay = moi
                 self.capNhatSoChuaDoc()
                 self.capNhatTamZalo()
@@ -414,8 +424,14 @@ final class CuaSoChinh: NSObject, NSWindowDelegate {
 
     private func capNhatSoChuaDoc() {
         capNhatCot()
-        let tong = khung.values.reduce(0) { $0 + $1.chuaDoc }
-        NSApp.dockTile.badgeLabel = tong > 0 ? "\(tong)" : nil
+        var tong = khung.values.reduce(0) { $0 + $1.chuaDoc }
+        // Zalo PC chỉ công bố tới "5+", nên tổng có dấu "+" khi có nick đang ở mức đó.
+        var conNua = false
+        for s in nhanZalo.values {
+            tong += Int(s.prefix { $0.isNumber }) ?? 0
+            if s.hasSuffix("+") { conNua = true }
+        }
+        NSApp.dockTile.badgeLabel = tong > 0 ? "\(tong)" + (conNua ? "+" : "") : nil
     }
 
     // MARK: Menu chuột phải trên một tài khoản
