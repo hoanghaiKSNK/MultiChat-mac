@@ -2,7 +2,7 @@ import Foundation
 
 /// Một dịch vụ nhắn tin có bản web.
 enum DichVu: String, Codable, CaseIterable {
-    case zalo, messenger, whatsapp, telegram
+    case zalo, messenger, whatsapp, telegram, teams
     /// Bản Zalo PC thật, ghép cửa sổ vào vùng bên phải thay vì nhúng web.
     case zaloPC
 
@@ -14,6 +14,7 @@ enum DichVu: String, Codable, CaseIterable {
         case .messenger: return "Messenger"
         case .whatsapp: return "WhatsApp"
         case .telegram: return "Telegram"
+        case .teams: return "Microsoft Teams"
         case .zaloPC: return "Zalo PC"
         }
     }
@@ -24,6 +25,7 @@ enum DichVu: String, Codable, CaseIterable {
         case .messenger: return URL(string: "https://www.messenger.com")!
         case .whatsapp: return URL(string: "https://web.whatsapp.com")!
         case .telegram: return URL(string: "https://web.telegram.org/a/")!
+        case .teams: return URL(string: "https://teams.microsoft.com/v2/")!
         case .zaloPC: return URL(string: "https://zalo.me")!
         }
     }
@@ -35,6 +37,11 @@ enum DichVu: String, Codable, CaseIterable {
         case .messenger: return ["messenger.com", "facebook.com", "fbcdn.net", "fbsbx.com"]
         case .whatsapp: return ["whatsapp.com", "whatsapp.net"]
         case .telegram: return ["telegram.org", "t.me"]
+        // Teams đăng nhập và mở tệp qua nhiều tên miền của Microsoft; giữ hết trong khung để không
+        // bị bật sang trình duyệt giữa chừng lúc đăng nhập.
+        case .teams: return ["microsoft.com", "microsoftonline.com", "live.com", "office.com", "office.net",
+                             "office365.com", "microsoft365.com", "cloud.microsoft", "sharepoint.com",
+                             "msauth.net", "msftauth.net", "skype.com"]
         case .zaloPC: return []
         }
     }

@@ -187,6 +187,7 @@ final class CuaSoChinh: NSObject, NSWindowDelegate {
             NSApp.activate()
             cuaSo.makeKeyAndOrderFront(nil)
             cuaSo.makeFirstResponder(k.webView)
+            k.kichHoatLaiNeuCan()
         } else if tk.dichVu == .zaloPC {
             tamZalo.isHidden = false
             if ZaloGoc.tienTrinh(cua: tk) == nil {

@@ -10,6 +10,7 @@ extension DichVu {
         case .messenger: return NSColor(srgbRed: 0.55, green: 0.27, blue: 0.98, alpha: 1)
         case .whatsapp: return NSColor(srgbRed: 0.15, green: 0.73, blue: 0.38, alpha: 1)
         case .telegram: return NSColor(srgbRed: 0.16, green: 0.62, blue: 0.89, alpha: 1)
+        case .teams: return NSColor(srgbRed: 0.31, green: 0.33, blue: 0.75, alpha: 1)
         }
     }
 
@@ -21,6 +22,7 @@ extension DichVu {
         case .messenger: return "bolt.horizontal.circle.fill"
         case .whatsapp: return "phone.bubble.fill"
         case .telegram: return "paperplane.fill"
+        case .teams: return "person.2.fill"
         }
     }
 }

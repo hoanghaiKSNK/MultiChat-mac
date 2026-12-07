@@ -35,6 +35,31 @@ final class KhungWeb: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDe
         webView.load(URLRequest(url: taiKhoan.dichVu.diaChi))
     }
 
+    /// Zalo web chỉ cho một nơi dùng tại một lúc và tự khóa khi khung bị ẩn lâu, rồi hiện hộp
+    /// "Nhấn kích hoạt để sử dụng trên Tab này". Khi người dùng chọn lại mục này thì bấm hộ nút đó.
+    /// Chỉ làm lúc người dùng chủ động chọn mục, không tự bấm ngầm, để hai nơi không giành nhau liên tục.
+    func kichHoatLaiNeuCan() {
+        guard taiKhoan.dichVu == .zalo else { return }
+        let js = """
+        (function () {
+          const ds = [...document.querySelectorAll('button, [role=button], a, div, span')]
+            .filter(e => (e.innerText || '').trim() === 'Kích hoạt');
+          if (!ds.length) return false;
+          ds[ds.length - 1].click();
+          return true;
+        })()
+        """
+        let ten = taiKhoan.ten
+        for tre in [0.3, 1.5, 4.0] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + tre) { [weak self] in
+                guard let self, !self.webView.isHidden else { return }
+                self.webView.evaluateJavaScript(js) { kq, _ in
+                    if kq as? Bool == true { ghiNhatKy("tự bấm Kích hoạt cho \(ten)") }
+                }
+            }
+        }
+    }
+
     func taiLai() { webView.reload() }
     func veTrangChu() { webView.load(URLRequest(url: taiKhoan.dichVu.diaChi)) }
 
