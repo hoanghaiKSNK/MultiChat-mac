@@ -32,6 +32,14 @@ final class CuaSoChinh: NSObject, NSWindowDelegate {
     private var pidZalo: [UUID: pid_t] = [:]
     /// Chữ huy hiệu Dock của Zalo chính (số tin chưa đọc do Zalo tự công bố).
     private var nhanZalo: [UUID: String] = [:]
+    /// Theo dõi cửa sổ Zalo đang nằm trong ô: người dùng kéo hay đổi cỡ Zalo thì cột đi theo, để hai
+    /// cửa sổ hành xử như một.
+    private var quanSat: AXObserver?
+    private var cuaSoQuanSat: AXUIElement?
+    /// Sau khi app tự dời Zalo, bỏ qua tin "Zalo đã dời" tới mốc này (đó là tiếng vọng của chính app).
+    private var boQuaTinZaloDen = Date.distantPast
+    /// Khi cột đang đi theo Zalo, không dời ngược Zalo theo cột tới mốc này, kẻo hai bên giằng nhau.
+    private var dangTheoZaloDen = Date.distantPast
 
     override init() {
         cuaSo = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 820),
@@ -57,6 +65,15 @@ final class CuaSoChinh: NSObject, NSWindowDelegate {
         dungLaiCot()
         if let dau = so.danhSach.first { chon(dau.id) }
         batDongHo()
+        // Zalo của mục đang chọn được đưa lên trước (bấm vào nó, ⌘Tab, biểu tượng Dock): đưa cột lên
+        // theo mà không giành bàn phím, để cột không bị cửa sổ khác che mất.
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] tin in
+            guard let self, self.cheDoCot, self.cuaSo.isVisible, !self.cuaSo.isMiniaturized,
+                  let app = tin.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+                  app.processIdentifier == self.boNhoCuaSo?.pid else { return }
+            self.cuaSo.orderFrontRegardless()
+        }
         // Cắm, rút màn hình ngoài: chỗ cất và ô đặt Zalo đều đổi, xếp lại.
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
                                                object: nil, queue: .main) { [weak self] _ in
@@ -257,6 +274,7 @@ final class CuaSoChinh: NSObject, NSWindowDelegate {
     /// bên phải cột, Zalo của mọi nick khác bị cất ra ngoài màn hình. Không có hai cửa sổ Zalo nào
     /// chồng nhau nên không cần xin macOS đưa cửa sổ nào lên trước.
     private func catCacZaloPC(truKhoan: UUID?) {
+        if truKhoan == nil { boTheoDoiZalo() }
         for tk in so.danhSach where tk.dichVu == .zaloPC && tk.id != truKhoan {
             guard let app = ZaloGoc.tienTrinh(cua: tk),
                   let cs = GhepCuaSo.cuaSoChinh(pid: app.processIdentifier) else { continue }
@@ -332,13 +350,56 @@ final class CuaSoChinh: NSObject, NSWindowDelegate {
         guard let app = ZaloGoc.tienTrinh(cua: tk),
               let cs = GhepCuaSo.cuaSoChinh(pid: app.processIdentifier) else { return false }
         boNhoCuaSo = (app.processIdentifier, cs)
+        boTheoDoiZalo()
         vaoCheDoCot()
+        boQuaTinZaloDen = Date().addingTimeInterval(0.4)
         // Đặt nick được chọn vào ô TRƯỚC rồi mới cất các nick khác, để ô không bị trống giữa chừng.
         GhepCuaSo.dat(cs, vao: vungZalo)
         catCacZaloPC(truKhoan: tk.id)
         // Xin đưa lên trước chỉ để nhận bàn phím ngay; bị từ chối cũng không sao vì ô không còn gì che.
         if duaLen { GhepCuaSo.hienVaDuaLen(pid: app.processIdentifier) }
+        theoDoiZalo(pid: app.processIdentifier, cs: cs)
         return true
+    }
+
+    private func theoDoiZalo(pid: pid_t, cs: AXUIElement) {
+        var o: AXObserver?
+        let goi: AXObserverCallback = { _, _, _, thamChieu in
+            guard let thamChieu else { return }
+            Unmanaged<CuaSoChinh>.fromOpaque(thamChieu).takeUnretainedValue().zaloDaDoiKhung()
+        }
+        guard AXObserverCreate(pid, goi, &o) == .success, let o else { return }
+        let thamChieu = Unmanaged.passUnretained(self).toOpaque()
+        AXObserverAddNotification(o, cs, kAXMovedNotification as CFString, thamChieu)
+        AXObserverAddNotification(o, cs, kAXResizedNotification as CFString, thamChieu)
+        CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(o), .commonModes)
+        quanSat = o
+        cuaSoQuanSat = cs
+    }
+
+    private func boTheoDoiZalo() {
+        if let o = quanSat {
+            CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(o), .commonModes)
+        }
+        quanSat = nil
+        cuaSoQuanSat = nil
+    }
+
+    /// Người dùng kéo hoặc đổi cỡ cửa sổ Zalo: dời cột tới sát cạnh trái Zalo, cao bằng Zalo.
+    private func zaloDaDoiKhung() {
+        guard cheDoCot, Date() > boQuaTinZaloDen, cuaSo.isVisible, !cuaSo.isMiniaturized,
+              let cs = cuaSoQuanSat, let k = GhepCuaSo.khung(cs) else { return }
+        // Cửa sổ đang ở chỗ cất (góc ngoài màn hình) thì không phải do người dùng kéo.
+        let mepPhai = NSScreen.screens.map(\.frame.maxX).max() ?? 0
+        guard k.minX < mepPhai - 4 else { return }
+        let moi = NSRect(x: k.minX - rongCot, y: k.minY, width: rongCot, height: max(k.height, 500))
+        let cu = cuaSo.frame
+        guard abs(moi.minX - cu.minX) > 0.5 || abs(moi.minY - cu.minY) > 0.5 || abs(moi.height - cu.height) > 0.5
+                || abs(k.width + rongCot - rongDay) > 0.5 else { return }
+        dangTheoZaloDen = Date().addingTimeInterval(0.4)
+        rongDay = max(k.width + rongCot, 800)
+        UserDefaults.standard.set(Double(rongDay), forKey: "rongDay")
+        cuaSo.setFrame(moi, display: true)
     }
 
     private func capNhatTamZalo() {
@@ -353,9 +414,11 @@ final class CuaSoChinh: NSObject, NSWindowDelegate {
 
     /// Cửa sổ chính di chuyển, đổi cỡ: kéo Zalo theo.
     private func ghepLaiNeuCan() {
-        guard cheDoCot, let tk = taiKhoanDangChon, tk.dichVu == .zaloPC, cuaSo.isVisible, !cuaSo.isMiniaturized,
+        guard cheDoCot, Date() > dangTheoZaloDen,
+              let tk = taiKhoanDangChon, tk.dichVu == .zaloPC, cuaSo.isVisible, !cuaSo.isMiniaturized,
               let app = ZaloGoc.tienTrinh(cua: tk) else { return }
         let pid = app.processIdentifier
+        boQuaTinZaloDen = Date().addingTimeInterval(0.4)
         // Lúc kéo cửa sổ, hàm này chạy liên tục: dùng lại cửa sổ đã biết, hỏng mới tìm lại.
         if let b = boNhoCuaSo, b.pid == pid, GhepCuaSo.dat(b.cs, vao: vungZalo) { return }
         guard let cs = GhepCuaSo.cuaSoChinh(pid: pid) else { boNhoCuaSo = nil; return }

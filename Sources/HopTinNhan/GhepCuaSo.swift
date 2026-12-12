@@ -86,6 +86,19 @@ enum GhepCuaSo {
         return ok
     }
 
+    /// Khung hiện tại của cửa sổ, đổi sang tọa độ Cocoa (gốc dưới trái màn hình chính).
+    static func khung(_ cuaSo: AXUIElement) -> NSRect? {
+        var vt: CFTypeRef?, kt: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(cuaSo, kAXPositionAttribute as CFString, &vt) == .success,
+              AXUIElementCopyAttributeValue(cuaSo, kAXSizeAttribute as CFString, &kt) == .success,
+              let vt, let kt, CFGetTypeID(vt) == AXValueGetTypeID(), CFGetTypeID(kt) == AXValueGetTypeID(),
+              let chinh = NSScreen.screens.first else { return nil }
+        var p = CGPoint.zero, s = CGSize.zero
+        AXValueGetValue(vt as! AXValue, .cgPoint, &p)
+        AXValueGetValue(kt as! AXValue, .cgSize, &s)
+        return NSRect(x: p.x, y: chinh.frame.height - p.y - s.height, width: s.width, height: s.height)
+    }
+
     private static var mucDock: AXUIElement?
 
     /// Chữ trên huy hiệu đỏ ở biểu tượng Dock của app tại `url` (ví dụ "3", "5+"); `nil` nếu không có.
