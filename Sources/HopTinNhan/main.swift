@@ -33,7 +33,9 @@ final class UngDung: NSObject, NSApplicationDelegate {
         }
         cuaSo.cuaSo.makeKeyAndOrderFront(nil)
         NSApp.activate()
-        // Chẩn đoán: ghi mọi cú nhấn chuột trái tới được app, để so với số lần đổi mục.
+        // Chẩn đoán, mặc định tắt: ghi mọi cú nhấn chuột trái tới được app, để so với số lần đổi mục.
+        // Bật bằng: defaults write local.hoptinnhan nhatKyChuot -bool YES
+        guard UserDefaults.standard.bool(forKey: "nhatKyChuot") else { return }
         NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { e in
             // Không đổi sang Int: sự kiện không gắn cửa sổ có tọa độ vô hạn, Int(...) làm sập app.
             let p = e.locationInWindow

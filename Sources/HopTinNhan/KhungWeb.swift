@@ -84,11 +84,13 @@ final class KhungWeb: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDe
 
     /// Các trang chat ghi số tin chưa đọc ở đầu tiêu đề, dạng "(3) Zalo". Chỉ đọc tiêu đề,
     /// không đọc nội dung trang.
+    static func soChuaDoc(tuTieuDe tieuDe: String) -> Int {
+        guard let r = tieuDe.range(of: #"^\((\d+)\+?\)"#, options: .regularExpression) else { return 0 }
+        return Int(tieuDe[r].filter(\.isNumber)) ?? 0
+    }
+
     private func capNhatChuaDoc(tuTieuDe tieuDe: String) {
-        var so = 0
-        if let r = tieuDe.range(of: #"^\((\d+)\+?\)"#, options: .regularExpression) {
-            so = Int(tieuDe[r].filter(\.isNumber)) ?? 0
-        }
+        let so = Self.soChuaDoc(tuTieuDe: tieuDe)
         if so != chuaDoc {
             chuaDoc = so
             khiDoiChuaDoc?(so)
