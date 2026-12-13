@@ -21,6 +21,23 @@ final class KhungWeb: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDe
         // Khai báo như Safari thật; thiếu đoạn này nhiều trang coi đây là trình duyệt lạ.
         cauHinh.applicationNameForUserAgent = "Version/26.0 Safari/605.1.15"
         cauHinh.preferences.isElementFullscreenEnabled = true
+        if taiKhoan.dichVu == .teams {
+            // Nút "Sign in" của Teams mở cửa sổ đăng nhập bằng window.open sau một bước chờ, không còn
+            // nằm trong cú bấm của người dùng. Mặc định WebKit trên macOS chặn kiểu mở này nên bấm không ra gì.
+            cauHinh.preferences.javaScriptCanOpenWindowsAutomatically = true
+            // Teams gia hạn phiên bằng khung ẩn trỏ về login.microsoftonline.com, cần cookie bên thứ ba.
+            // WebKit chặn cookie đó (chống theo dõi chéo trang) nên hết hạn là đòi đăng nhập lại.
+            // Tắt riêng cho kho dữ liệu của Teams, bằng hàm nội bộ của WebKit; không có thì bỏ qua.
+            let kho = cauHinh.websiteDataStore
+            let sel = NSSelectorFromString("_setResourceLoadStatisticsEnabled:")
+            if kho.responds(to: sel) {
+                typealias Ham = @convention(c) (AnyObject, Selector, Bool) -> Void
+                unsafeBitCast(kho.method(for: sel), to: Ham.self)(kho, sel, false)
+                ghiNhatKy("Teams \(taiKhoan.ten): đã tắt chặn cookie chéo trang")
+            } else {
+                ghiNhatKy("Teams \(taiKhoan.ten): WebKit không có hàm tắt chặn cookie chéo trang")
+            }
+        }
 
         webView = WKWebView(frame: .zero, configuration: cauHinh)
         webView.allowsBackForwardNavigationGestures = false
@@ -106,6 +123,12 @@ final class KhungWeb: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDe
         download.delegate = self
     }
 
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        let e = error as NSError
+        guard e.code != NSURLErrorCancelled else { return }
+        ghiNhatKy("\(taiKhoan.ten) nạp trang lỗi \(e.domain) \(e.code)")
+    }
+
     /// Trang web có thể chết (hết bộ nhớ); tự nạp lại thay vì để khung trắng.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         webView.reload()
@@ -116,6 +139,7 @@ final class KhungWeb: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDe
     func webView(_ webView: WKWebView, createWebViewWith cauHinh: WKWebViewConfiguration,
                  for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         let url = action.request.url
+        ghiNhatKy("cửa sổ bật lên của \(taiKhoan.ten): \(url?.host ?? "trống")")
         // Liên kết ngoài: trình duyệt mặc định.
         if let url, url.scheme?.hasPrefix("http") == true, !taiKhoan.dichVu.laNoiBo(url) {
             NSWorkspace.shared.open(url)
