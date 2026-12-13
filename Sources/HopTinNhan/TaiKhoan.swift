@@ -2,7 +2,7 @@ import Foundation
 
 /// Một dịch vụ nhắn tin có bản web.
 enum DichVu: String, Codable, CaseIterable {
-    case zalo, messenger, whatsapp, telegram, teams
+    case zalo, messenger, whatsapp, telegram, teams, googleChat
     /// Bản Zalo PC thật, ghép cửa sổ vào vùng bên phải thay vì nhúng web.
     case zaloPC
     /// Viber for Mac. Viber không có bản web nên cũng ghép cửa sổ như Zalo PC; chỉ một bản, dùng nhà thật.
@@ -19,6 +19,7 @@ enum DichVu: String, Codable, CaseIterable {
         case .whatsapp: return "WhatsApp"
         case .telegram: return "Telegram"
         case .teams: return "Microsoft Teams"
+        case .googleChat: return "Google Chat"
         case .zaloPC: return "Zalo PC"
         case .viber: return "Viber"
         }
@@ -31,6 +32,7 @@ enum DichVu: String, Codable, CaseIterable {
         case .whatsapp: return URL(string: "https://web.whatsapp.com")!
         case .telegram: return URL(string: "https://web.telegram.org/a/")!
         case .teams: return URL(string: "https://teams.microsoft.com/v2/")!
+        case .googleChat: return URL(string: "https://accounts.google.com/ServiceLogin?continue=https://mail.google.com/chat/u/0/")!
         case .zaloPC: return URL(string: "https://zalo.me")!
         case .viber: return URL(string: "https://www.viber.com")!
         }
@@ -48,6 +50,8 @@ enum DichVu: String, Codable, CaseIterable {
         case .teams: return ["microsoft.com", "microsoftonline.com", "live.com", "office.com", "office.net",
                              "office365.com", "microsoft365.com", "cloud.microsoft", "sharepoint.com",
                              "msauth.net", "msftauth.net", "skype.com"]
+        // Đăng nhập Google và tệp đính kèm đi qua vài tên miền của Google; giữ trong khung.
+        case .googleChat: return ["google.com", "gstatic.com", "googleusercontent.com", "google.com.vn", "youtube.com"]
         case .zaloPC, .viber: return []
         }
     }
