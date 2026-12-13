@@ -6,6 +6,8 @@ Nhiều tài khoản nhắn tin trong một cửa sổ trên macOS: Zalo, Messen
 
 *A native macOS app (Swift, AppKit) that keeps several messaging accounts in one window. Web services run in isolated WebKit data stores, one per account. The official Zalo PC and Viber desktop apps are docked next to the sidebar through the Accessibility API, including several Zalo PC instances running at the same time. No chat protocol is reimplemented.*
 
+![Cột tài khoản của MultiChat ghép với cửa sổ Zalo PC, nội dung chat đã làm mờ](docs/multichat-zalo.png)
+
 ## Vì sao có app này
 
 Tôi là bác sĩ, dùng hai nick Zalo, vài tài khoản Teams và thêm Viber, Google Chat cho công việc. Mỗi dịch vụ một cửa sổ, mỗi nick một trình duyệt thì rất khó theo dõi. Các app gom tin có sẵn chỉ bọc bản web. Các dự án viết lại giao thức Zalo thì có nguy cơ bị khóa tài khoản.
