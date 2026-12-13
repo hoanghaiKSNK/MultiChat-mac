@@ -34,11 +34,11 @@ Tên hàm và biến trong mã viết bằng tiếng Việt không dấu.
 Cần macOS 14 trở lên và Swift 5.10 trở lên (Xcode hoặc Command Line Tools).
 
 ```bash
-git clone <địa chỉ repo>
+git clone https://github.com/hoanghaiKSNK/MultiChat-mac.git
 ```
 
 ```bash
-cd MultiChat && ./build.sh
+cd MultiChat-mac && ./build.sh
 ```
 
 Lệnh build tạo `MultiChat.app` trong thư mục repo. Chưa có bản build sẵn để tải về vì app chưa được ký bằng tài khoản Apple Developer.
