@@ -1,5 +1,7 @@
 # MultiChat
 
+[![Build và kiểm thử](https://github.com/hoanghaiKSNK/MultiChat-mac/actions/workflows/build.yml/badge.svg)](https://github.com/hoanghaiKSNK/MultiChat-mac/actions/workflows/build.yml)
+
 Nhiều tài khoản nhắn tin trong một cửa sổ trên macOS: Zalo, Messenger, WhatsApp, Telegram, Microsoft Teams, Google Chat và Viber. Viết bằng Swift và AppKit, không dùng Electron.
 
 *A native macOS app (Swift, AppKit) that keeps several messaging accounts in one window. Web services run in isolated WebKit data stores, one per account. The official Zalo PC and Viber desktop apps are docked next to the sidebar through the Accessibility API, including several Zalo PC instances running at the same time. No chat protocol is reimplemented.*
