@@ -9,6 +9,12 @@ import Foundation
 /// (github.com/ducngfi/zalo-multi-accounts).
 enum ZaloGoc {
     static let bundleID = "com.vng.zalo"
+    static let bundleViber = "com.viber.osx"
+
+    /// App thật của một tài khoản ghép cửa sổ: Zalo hoặc Viber.
+    static func ungDung(cua tk: TaiKhoan) -> URL? {
+        tk.dichVu == .viber ? NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleViber) : ungDung
+    }
 
     static var ungDung: URL? {
         let macDinh = URL(fileURLWithPath: "/Applications/Zalo.app")
@@ -58,6 +64,10 @@ enum ZaloGoc {
     /// Bản Zalo đang mở thư mục dữ liệu này. Chromium giữ liên kết `SingletonLock` -> "<máy>-<pid>"
     /// suốt thời gian thư mục đang được dùng.
     static func tienTrinh(cua tk: TaiKhoan) -> NSRunningApplication? {
+        if tk.dichVu == .viber {
+            return NSRunningApplication.runningApplications(withBundleIdentifier: bundleViber)
+                .first { !$0.isTerminated }
+        }
         let khoa = thuMucDuLieu(cua: tk).appendingPathComponent("SingletonLock").path
         guard let dich = try? FileManager.default.destinationOfSymbolicLink(atPath: khoa),
               let gach = dich.lastIndex(of: "-"),
@@ -71,6 +81,11 @@ enum ZaloGoc {
     /// Đang chạy thì đưa lên trước, chưa chạy thì mở.
     static func moHoacDuaLen(_ tk: TaiKhoan) throws {
         if tienTrinh(cua: tk) != nil { return }  // đang chạy: việc đặt vào ô do cửa sổ chính lo
+        if tk.dichVu == .viber {
+            guard let viber = ungDung(cua: tk) else { throw LoiZalo.khongThayViber }
+            try chayOpen(["-a", viber.path])
+            return
+        }
         guard let zalo = ungDung else { throw LoiZalo.khongThayZalo }
         var thamSo = ["-n", "-a", zalo.path]
         if let nha = nha(cua: tk) {
@@ -89,7 +104,7 @@ enum ZaloGoc {
 
     /// Đưa nhà giả vào Thùng rác (không xóa hẳn). Từ chối nếu Zalo của nó còn chạy.
     static func boVaoThungRac(_ tk: TaiKhoan) throws {
-        guard let nha = nha(cua: tk) else { return }
+        guard tk.dichVu == .zaloPC, let nha = nha(cua: tk) else { return }
         if tienTrinh(cua: tk) != nil { throw LoiZalo.dangChay }
         guard FileManager.default.fileExists(atPath: nha.path) else { return }
         try FileManager.default.trashItem(at: nha, resultingItemURL: nil)
@@ -111,11 +126,12 @@ enum ZaloGoc {
 }
 
 enum LoiZalo: LocalizedError {
-    case khongThayZalo, dangChay, khongMoDuoc(String)
+    case khongThayZalo, khongThayViber, dangChay, khongMoDuoc(String)
 
     var errorDescription: String? {
         switch self {
         case .khongThayZalo: return "Không tìm thấy Zalo.app trên máy."
+        case .khongThayViber: return "Không tìm thấy Viber trên máy. Cài Viber for Mac rồi thử lại."
         case .dangChay: return "Zalo của tài khoản này đang chạy. Thoát nó trước rồi xóa."
         case .khongMoDuoc(let s): return "Không mở được Zalo: \(s)"
         }

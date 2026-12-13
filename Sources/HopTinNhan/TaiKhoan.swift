@@ -5,8 +5,12 @@ enum DichVu: String, Codable, CaseIterable {
     case zalo, messenger, whatsapp, telegram, teams
     /// Bản Zalo PC thật, ghép cửa sổ vào vùng bên phải thay vì nhúng web.
     case zaloPC
+    /// Viber for Mac. Viber không có bản web nên cũng ghép cửa sổ như Zalo PC; chỉ một bản, dùng nhà thật.
+    case viber
 
-    var laWeb: Bool { self != .zaloPC }
+    var laWeb: Bool { self != .zaloPC && self != .viber }
+    /// App thật ghép cửa sổ cạnh cột (không nhúng được vào trong).
+    var laUngDungGoc: Bool { !laWeb }
 
     var ten: String {
         switch self {
@@ -16,6 +20,7 @@ enum DichVu: String, Codable, CaseIterable {
         case .telegram: return "Telegram"
         case .teams: return "Microsoft Teams"
         case .zaloPC: return "Zalo PC"
+        case .viber: return "Viber"
         }
     }
 
@@ -27,6 +32,7 @@ enum DichVu: String, Codable, CaseIterable {
         case .telegram: return URL(string: "https://web.telegram.org/a/")!
         case .teams: return URL(string: "https://teams.microsoft.com/v2/")!
         case .zaloPC: return URL(string: "https://zalo.me")!
+        case .viber: return URL(string: "https://www.viber.com")!
         }
     }
 
@@ -42,7 +48,7 @@ enum DichVu: String, Codable, CaseIterable {
         case .teams: return ["microsoft.com", "microsoftonline.com", "live.com", "office.com", "office.net",
                              "office365.com", "microsoft365.com", "cloud.microsoft", "sharepoint.com",
                              "msauth.net", "msftauth.net", "skype.com"]
-        case .zaloPC: return []
+        case .zaloPC, .viber: return []
         }
     }
 

@@ -11,6 +11,7 @@ extension DichVu {
         case .whatsapp: return NSColor(srgbRed: 0.15, green: 0.73, blue: 0.38, alpha: 1)
         case .telegram: return NSColor(srgbRed: 0.16, green: 0.62, blue: 0.89, alpha: 1)
         case .teams: return NSColor(srgbRed: 0.31, green: 0.33, blue: 0.75, alpha: 1)
+        case .viber: return NSColor(srgbRed: 0.45, green: 0.38, blue: 0.95, alpha: 1)
         }
     }
 
@@ -23,6 +24,7 @@ extension DichVu {
         case .whatsapp: return "phone.bubble.fill"
         case .telegram: return "paperplane.fill"
         case .teams: return "person.2.fill"
+        case .viber: return "phone.circle.fill"
         }
     }
 }
@@ -159,10 +161,12 @@ final class OTaiKhoan: NSView {
         case .zaloPC:
             let loai = tk.laZaloChinh == true ? "Zalo PC · chính" : "Zalo PC"
             phu.stringValue = dangChay ? loai : loai + " · chưa mở"
+        case .viber:
+            phu.stringValue = dangChay ? "Viber trên máy" : "Viber trên máy · chưa mở"
         default:
             phu.stringValue = "Bản web"
         }
-        cham.isHidden = !(tk.dichVu == .zaloPC && dangChay)
+        cham.isHidden = !(tk.dichVu.laUngDungGoc && dangChay)
         let chu = nhan ?? (chuaDoc > 99 ? "99+" : chuaDoc > 0 ? "\(chuaDoc)" : nil)
         huyHieu.chu = chu
         setAccessibilityLabel("\(tk.ten), \(phu.stringValue)" + (chu.map { ", \($0) tin chưa đọc" } ?? ""))

@@ -139,7 +139,7 @@ final class CuaSoChinh: NSObject, NSWindowDelegate {
         tamZalo.isHidden = true
         tamZalo.khiBamMo = { [weak self] in self?.dangChon.map { self?.chon($0) } }
         tamZalo.khiBamThoat = { [weak self] in
-            guard let self, let tk = self.taiKhoanDangChon, tk.dichVu == .zaloPC else { return }
+            guard let self, let tk = self.taiKhoanDangChon, tk.dichVu.laUngDungGoc else { return }
             ZaloGoc.thoat(tk)
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.capNhatTamZalo() }
         }
@@ -205,7 +205,7 @@ final class CuaSoChinh: NSObject, NSWindowDelegate {
             cuaSo.makeKeyAndOrderFront(nil)
             cuaSo.makeFirstResponder(k.webView)
             k.kichHoatLaiNeuCan()
-        } else if tk.dichVu == .zaloPC {
+        } else if tk.dichVu.laUngDungGoc {
             tamZalo.isHidden = false
             if ZaloGoc.tienTrinh(cua: tk) == nil {
                 // Nick này chưa mở: cất nick đang nằm trong ô và hiện màn chờ, để không nhìn nhầm nick.
@@ -258,7 +258,7 @@ final class CuaSoChinh: NSObject, NSWindowDelegate {
     /// Dùng khi có bản Zalo vừa mở, tự khởi động lại, hoặc khi cấu hình màn hình đổi.
     private func sapXepLai() {
         guard cuaSo.isVisible, !cuaSo.isMiniaturized, GhepCuaSo.coQuyen(hoi: false) else { return }
-        if let tk = taiKhoanDangChon, tk.dichVu == .zaloPC {
+        if let tk = taiKhoanDangChon, tk.dichVu.laUngDungGoc {
             if !ghepNgay(tk, duaLen: false) { catCacZaloPC(truKhoan: tk.id) }
         } else {
             catCacZaloPC(truKhoan: nil)
@@ -275,7 +275,7 @@ final class CuaSoChinh: NSObject, NSWindowDelegate {
     /// chồng nhau nên không cần xin macOS đưa cửa sổ nào lên trước.
     private func catCacZaloPC(truKhoan: UUID?) {
         if truKhoan == nil { boTheoDoiZalo() }
-        for tk in so.danhSach where tk.dichVu == .zaloPC && tk.id != truKhoan {
+        for tk in so.danhSach where tk.dichVu.laUngDungGoc && tk.id != truKhoan {
             guard let app = ZaloGoc.tienTrinh(cua: tk),
                   let cs = GhepCuaSo.cuaSoChinh(pid: app.processIdentifier) else { continue }
             GhepCuaSo.cat(cs)
@@ -286,7 +286,7 @@ final class CuaSoChinh: NSObject, NSWindowDelegate {
     func traCacZaloPC() {
         let o = NSRect(x: cuaSo.frame.minX + rongCot, y: cuaSo.frame.minY,
                        width: max(rongDay - rongCot, 600), height: cuaSo.frame.height)
-        for tk in so.danhSach where tk.dichVu == .zaloPC {
+        for tk in so.danhSach where tk.dichVu.laUngDungGoc {
             guard let app = ZaloGoc.tienTrinh(cua: tk),
                   let cs = GhepCuaSo.cuaSoChinh(pid: app.processIdentifier) else { continue }
             GhepCuaSo.dat(cs, vao: o)
@@ -329,10 +329,10 @@ final class CuaSoChinh: NSObject, NSWindowDelegate {
             return
         }
         guard GhepCuaSo.coQuyen(hoi: true) else {
-            tamZalo.hien(ten: tk.ten, trangThai: "Cần cấp quyền Trợ năng cho MultiChat (Cài đặt hệ thống > Quyền riêng tư & Bảo mật > Trợ năng) để ghép cửa sổ Zalo vào đây. Hiện Zalo mở thành cửa sổ riêng.", dangChay: true)
+            tamZalo.hien(ten: tk.ten, trangThai: "Cần cấp quyền Trợ năng cho MultiChat (Cài đặt hệ thống > Quyền riêng tư & Bảo mật > Trợ năng) để ghép cửa sổ \(tk.dichVu == .viber ? "Viber" : "Zalo") vào đây. Hiện nó mở thành cửa sổ riêng.", dangChay: true)
             return
         }
-        tamZalo.hien(ten: tk.ten, trangThai: "Đang mở Zalo…", dangChay: true)
+        tamZalo.hien(ten: tk.ten, trangThai: "Đang mở \(tk.dichVu == .viber ? "Viber" : "Zalo")…", dangChay: true)
         let luot = luotGhep
         // Zalo mới mở cần vài giây mới có cửa sổ; thử lại mỗi 0,3 giây, tối đa khoảng 20 giây.
         func thu(_ conLai: Int) {
@@ -403,19 +403,19 @@ final class CuaSoChinh: NSObject, NSWindowDelegate {
     }
 
     private func capNhatTamZalo() {
-        guard let tk = taiKhoanDangChon, tk.dichVu == .zaloPC else { return }
+        guard let tk = taiKhoanDangChon, tk.dichVu.laUngDungGoc else { return }
         let chay = ZaloGoc.tienTrinh(cua: tk) != nil
         tamZalo.hien(ten: tk.ten,
-                     trangThai: !chay ? "Zalo của tài khoản này chưa mở."
-                        : GhepCuaSo.coQuyen(hoi: false) ? "Zalo đang chạy. Nếu không thấy, bấm \"Mở / đưa lên\"."
-                        : "Zalo đang chạy nhưng app chưa có quyền Trợ năng nên không ghép được. Cấp quyền trong Cài đặt hệ thống > Quyền riêng tư & Bảo mật > Trợ năng.",
+                     trangThai: !chay ? "\(tk.dichVu == .viber ? "Viber" : "Zalo của tài khoản này") chưa mở."
+                        : GhepCuaSo.coQuyen(hoi: false) ? "\(tk.dichVu == .viber ? "Viber" : "Zalo") đang chạy. Nếu không thấy, bấm \"Mở / đưa lên\"."
+                        : "\(tk.dichVu == .viber ? "Viber" : "Zalo") đang chạy nhưng app chưa có quyền Trợ năng nên không ghép được. Cấp quyền trong Cài đặt hệ thống > Quyền riêng tư & Bảo mật > Trợ năng.",
                      dangChay: chay)
     }
 
     /// Cửa sổ chính di chuyển, đổi cỡ: kéo Zalo theo.
     private func ghepLaiNeuCan() {
         guard cheDoCot, Date() > dangTheoZaloDen,
-              let tk = taiKhoanDangChon, tk.dichVu == .zaloPC, cuaSo.isVisible, !cuaSo.isMiniaturized,
+              let tk = taiKhoanDangChon, tk.dichVu.laUngDungGoc, cuaSo.isVisible, !cuaSo.isMiniaturized,
               let app = ZaloGoc.tienTrinh(cua: tk) else { return }
         let pid = app.processIdentifier
         boQuaTinZaloDen = Date().addingTimeInterval(0.4)
@@ -444,7 +444,7 @@ final class CuaSoChinh: NSObject, NSWindowDelegate {
         dongHo = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             guard let self else { return }
             var pidMoi: [UUID: pid_t] = [:]
-            for tk in self.so.danhSach where tk.dichVu == .zaloPC {
+            for tk in self.so.danhSach where tk.dichVu.laUngDungGoc {
                 if let app = ZaloGoc.tienTrinh(cua: tk) { pidMoi[tk.id] = app.processIdentifier }
             }
             let moi = Set(pidMoi.keys)
@@ -457,13 +457,14 @@ final class CuaSoChinh: NSObject, NSWindowDelegate {
                     DispatchQueue.main.asyncAfter(deadline: .now() + tre) { [weak self] in self?.sapXepLai() }
                 }
             }
-            if let tk = self.taiKhoanDangChon, tk.dichVu == .zaloPC, self.cheDoCot, !moi.contains(tk.id) {
+            if let tk = self.taiKhoanDangChon, tk.dichVu.laUngDungGoc, self.cheDoCot, !moi.contains(tk.id) {
                 self.raCheDoCot()  // Zalo của mục đang chọn đã thoát: hiện lại màn chờ.
             }
             var nhanMoi: [UUID: String] = [:]
-            if let zalo = ZaloGoc.ungDung {
-                for tk in self.so.danhSach where tk.laZaloChinh == true && moi.contains(tk.id) {
-                    if let s = GhepCuaSo.huyHieuDock(cuaApp: zalo), !s.isEmpty { nhanMoi[tk.id] = s }
+            // Huy hiệu Dock chỉ có ở bản mở bình thường: Zalo chính và Viber.
+            for tk in self.so.danhSach where moi.contains(tk.id) && (tk.laZaloChinh == true || tk.dichVu == .viber) {
+                if let app = ZaloGoc.ungDung(cua: tk), let s = GhepCuaSo.huyHieuDock(cuaApp: app), !s.isEmpty {
+                    nhanMoi[tk.id] = s
                 }
             }
             if moi != self.zaloDangChay || nhanMoi != self.nhanZalo {
@@ -480,7 +481,7 @@ final class CuaSoChinh: NSObject, NSWindowDelegate {
         if cheDoCot { return }
         let luot = luotGhep
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
-            guard let self, luot == self.luotGhep, let tk = self.taiKhoanDangChon, tk.dichVu == .zaloPC,
+            guard let self, luot == self.luotGhep, let tk = self.taiKhoanDangChon, tk.dichVu.laUngDungGoc,
                   NSApp.modalWindow == nil, self.cuaSo.isVisible, !self.chuotDangTrongCot else { return }
             self.ghepNgay(tk)
         }
@@ -542,7 +543,9 @@ final class CuaSoChinh: NSObject, NSWindowDelegate {
         let a = NSAlert()
         a.alertStyle = .warning
         a.messageText = "Xóa \"\(tk.ten)\"?"
-        if tk.dichVu == .zaloPC {
+        if tk.dichVu == .viber {
+            a.informativeText = "Chỉ bỏ mục này khỏi danh sách. Viber và dữ liệu của nó giữ nguyên."
+        } else if tk.dichVu.laUngDungGoc {
             a.informativeText = tk.laZaloChinh == true
                 ? "Chỉ bỏ mục này khỏi danh sách. Zalo chính và dữ liệu của nó giữ nguyên."
                 : "Thư mục dữ liệu Zalo PC của tài khoản này (tin nhắn, ảnh, tệp đã tải) sẽ được chuyển vào Thùng rác, vẫn lấy lại được. Thoát Zalo của tài khoản này trước khi xóa."
@@ -553,7 +556,7 @@ final class CuaSoChinh: NSObject, NSWindowDelegate {
         a.addButton(withTitle: "Hủy")
         guard a.runModal() == .alertFirstButtonReturn else { return }
 
-        if tk.dichVu == .zaloPC {
+        if tk.dichVu.laUngDungGoc {
             do { try ZaloGoc.boVaoThungRac(tk) } catch {
                 let loi = NSAlert(error: error)
                 loi.runModal()
@@ -587,7 +590,8 @@ final class CuaSoChinh: NSObject, NSWindowDelegate {
         let chonDV = NSPopUpButton(frame: NSRect(x: 0, y: 30, width: 240, height: 26))
         let webDV = DichVu.allCases.filter(\.laWeb)
         chonDV.addItems(withTitles: webDV.map { "\($0.ten) (bản web)" })
-        chonDV.addItems(withTitles: ["Zalo PC - nick mới, cửa sổ riêng", "Zalo PC - Zalo chính đang dùng"])
+        chonDV.addItems(withTitles: ["Zalo PC - nick mới, cửa sổ riêng", "Zalo PC - Zalo chính đang dùng",
+                                     "Viber - app Viber trên máy"])
         let ten = NSTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 24))
         ten.placeholderString = "Tên hiển thị, ví dụ: Zalo cá nhân"
         chonDV.frame.size.width = 300
@@ -602,8 +606,12 @@ final class CuaSoChinh: NSObject, NSWindowDelegate {
         guard a.runModal() == .alertFirstButtonReturn else { return }
 
         let chiSo = chonDV.indexOfSelectedItem
-        let dv = chiSo < webDV.count ? webDV[chiSo] : .zaloPC
+        let dv: DichVu = chiSo < webDV.count ? webDV[chiSo] : (chiSo == webDV.count + 2 ? .viber : .zaloPC)
         let laChinh = chiSo == webDV.count + 1
+        if dv == .viber, so.danhSach.contains(where: { $0.dichVu == .viber }) {
+            NSAlert.thongBao("Viber đã có trong danh sách. Viber for Mac chỉ chạy một bản.")
+            return
+        }
         if laChinh, so.danhSach.contains(where: { $0.laZaloChinh == true }) {
             NSAlert.thongBao("Zalo chính đã có trong danh sách.")
             return
@@ -646,7 +654,7 @@ final class TamZaloPC: NSView {
     private let tieuDe = NSTextField(labelWithString: "")
     private let trangThai = NSTextField(wrappingLabelWithString: "")
     private let nutMo = NSButton(title: "Mở / đưa lên", target: nil, action: nil)
-    private let nutThoat = NSButton(title: "Thoát Zalo này", target: nil, action: nil)
+    private let nutThoat = NSButton(title: "Thoát app này", target: nil, action: nil)
 
     override init(frame: NSRect) {
         super.init(frame: frame)
